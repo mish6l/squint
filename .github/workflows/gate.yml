@@ -1,0 +1,42 @@
+name: gate
+
+# The portable half of SQUINT's gate, on every push and pull request.
+#
+# What runs here is deliberately only what needs no GPU and no browser: the two
+# Node harnesses that extract the shipped source and check it, plus the mirror
+# rule. That is enough to catch the one failure mode this project has actually
+# shipped - index.html falling behind squint.html - and it costs nothing.
+#
+# What deliberately does NOT run here is the browser gate. probe() skips rows on
+# a GPU with a smaller MAX_TEXTURE_SIZE, and CI runners use SwiftShader, so a
+# green CI browser run would report a row count lower than the build defines
+# while looking identical to a full pass. A gate that misreports its own coverage
+# is worse than no gate. Run selftest() and probe() by hand, on real hardware,
+# and on the hosted copy after Pages rebuilds.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: The mirror must be byte-identical, in the same commit
+        run: cmp squint.html index.html
+
+      - name: Cabinet and pitch geometry
+        run: node tools/test-cabinets-node.js squint.html
+
+      - name: Box-reduce stage rule, against a double-precision oracle
+        run: node tools/test-reduce-stages-node.js squint.html
+
+      - name: Documents must not state a probe row count that disagrees with the code
+        run: bash tools/check-docs.sh

@@ -195,7 +195,7 @@ video{position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-e
 <div id="rail">
   <div id="railGrip" title="Drag to widen the sidebar"></div>
   <div id="brand">
-    <div id="brandRow"><b>SQUINT</b><span>LED pitch &amp; acuity</span></div>
+    <div id="brandRow"><b>SQUINT</b><span>LED pitch &amp; acuity</span><span id="brandBuild"></span></div>
     <div id="credit">Built by <b>Mish</b> · <a href="https://instagram.com/mish6l" target="_blank" rel="noopener noreferrer">@mish6l</a></div>
   </div>
   <div id="railScroll">
@@ -522,6 +522,15 @@ function frameNote(geo){ if(!geo) return '';
 // acuity model. The GL rewrite made it dead, but it still READ like a live
 // capability gate — the one thing a fossil must never do in a file whose whole
 // claim is that there is exactly one render path.)
+// Which build is this? A downloaded copy is frozen forever and cannot update
+// itself, so it has to be able to say its own name -- on screen, on the exported
+// sheet, in the PNG filename and in probe()'s JSON. A build ending in -dev has not
+// been released; tools/check-release.sh refuses to cut from one.
+const BUILD      = 'v1.4-dev';
+// The probe's row count, asserted rather than described. Rows are skipped on GPUs
+// with a smaller MAX_TEXTURE_SIZE, so "probe passed" without a count is not a
+// result: SwiftShader has reported a green 114 rows where this build defines 117.
+const PROBE_ROWS = 117;   // 116 fixtures, plus the row that asserts this count
 const ARCMIN_RAD = 2.908882e-4;          // 1 arcminute in radians
 const MM_PER_M   = 0.2909;               // resolvable mm of detail per metre of distance
 const FWHM       = 2.3548;
@@ -2105,6 +2114,11 @@ function composeExport(btn){
   const {nx,ny}=nativeRes(S.pitchA);
   c.font='600 22px Segoe UI, sans-serif'; c.fillStyle='#ff9f1c';
   c.fillText('SQUINT', 20, a.height+34);
+  // The sheet outlives the tool that made it and reaches people who cannot ask
+  // which version drew it. Under the wordmark, in the column the caption lines
+  // (x=120) leave empty, so it can never collide with the wall size.
+  c.font='11px Consolas, monospace'; c.fillStyle='#5f6873';
+  c.fillText(BUILD, 20, a.height+52);
   c.font='15px Consolas, monospace'; c.fillStyle='#e8ebef';
   // State the span the recipient is being asked to judge, not one screen of it.
   const span=spanW(), arrN=S.arrayOn?Math.max(2,S.arrayN|0):1;
@@ -2153,7 +2167,7 @@ function composeExport(btn){
       restore();
       if(!bl) return toast('Export failed — canvas too large');
       const u=URL.createObjectURL(bl), link=document.createElement('a');
-      link.href=u; link.download=`SQUINT_${fmtPitch(S.pitchA)}mm_${S.dist.toFixed(0)}m.png`;
+      link.href=u; link.download=`SQUINT_${BUILD}_${fmtPitch(S.pitchA)}mm_${S.dist.toFixed(1)}m.png`;
       link.click(); setTimeout(()=>URL.revokeObjectURL(u),4000);
       toast('PNG saved');
     },'image/png');
@@ -2161,7 +2175,8 @@ function composeExport(btn){
 }
 
 /* ---------- debug / scripting handle ---------- */
-window.SQUINT = { S, nativeRes, contentRect, cellPx, draw, ppmmDev, viewUnder,
+window.SQUINT = { BUILD, PROBE_ROWS,
+                  S, nativeRes, contentRect, cellPx, draw, ppmmDev, viewUnder,
                   geo:()=>geoA, geoB:()=>geoB, ARCMIN_RAD, MM_PER_M,
                   GLE, selftest, ambientFraction, contrastRatio, offAxisGain,
                   effectiveNits, blackFraction, spanW,
@@ -2530,12 +2545,21 @@ function probe(opts){
       add(`coarse path (${(1/g.cell).toFixed(0)} LEDs/px): two-stage average engaged and noted`, (g.coarse && /two stages/.test(frameNote(g)))?1:0, 1, 0, {cell:+g.cell.toFixed(4)});
       add('coarse path: period-2 stripes still average to ~188', s/n, 255*toS(0.5), 3); S.panX=0; }
   }catch(e){ res.checks.push({name:'probe threw',value:e.message,pass:false}); }
+  // A probe that quietly ran fewer rows than this build defines has not passed;
+  // it has been truncated by the GPU. Assert the count as a row of its own.
+  add('probe row count matches this build', res.checks.length+1, PROBE_ROWS, 0);
   Object.assign(S,snap); GLE.invalidateSource(); draw();
+  res.build=BUILD; res.rows=res.checks.length;
   res.pass=res.checks.every(c=>c.pass);
   return res;
 }
 
 /* ---------- boot ---------- */
+// Paint the build id as early as possible: a copy that cannot say its name is
+// indistinguishable from a superseded one, and three of the four releases so far
+// were superseded by the next.
+try{ const bb=document.getElementById('brandBuild'); if(bb) bb.textContent=BUILD; }catch(e){}
+
 // A measuring instrument that cannot run its own equations must say so, not
 // quietly render an approximation and let it be mistaken for a simulation.
 if(!GLE.live){

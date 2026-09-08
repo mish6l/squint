@@ -2,7 +2,7 @@
 //   cd <repo>; python -m http.server 8731 --bind 127.0.0.1 &
 //   playwright-cli open http://127.0.0.1:8731/squint.html --browser=chrome
 //   playwright-cli run-code --filename=tools/pw-render-probe.js
-// Rows: build fingerprint -> SQUINT.probe() (82 checks, independent expectations)
+// Rows: build fingerprint -> SQUINT.probe() (PROBE_ROWS checks, independent expectations)
 // -> selftest -> one END-TO-END row: a period-2 stripe image at Fit, exported
 // through the real Save-PNG button, decoded in-page, and its wall region's mean
 // asserted at 188 +/- 2. That last row is the client-facing artifact, not a

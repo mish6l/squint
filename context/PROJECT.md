@@ -43,7 +43,9 @@ SQUINT.selftest()
 #    must return linear fusion 188 ± 6 and fill drift ≈ 0.1%, with NO red banner.
 #    Check the console for shader compile/link errors — 7/7 programs must build.
 SQUINT.probe()
-#    must return pass:true over all 82 rows (chained reduce, alpha, quantisation
+#    must return pass:true over all PROBE_ROWS rows - 117 at this build (116
+#    fixtures plus the row asserting the count); the constant in squint.html is
+#    the authority, not this line (chained reduce, alpha, quantisation
 #    order, minification at 1.1/1.5/2/4/8 LEDs per pixel with independent
 #    expectations). Takes ~1 s. Its .maxDelta is the per-case worst pixel error.
 # 4. Or all of it from a real Chrome via Playwright, plus the exported-PNG row:
@@ -136,9 +138,9 @@ gh release create vX.Y --target "$(git rev-parse HEAD)" \
 | `docs` | `README.txt`, `README.md`, `CHANGELOG.md`, vault `SQUINT/` | manual, limits list, version history, Documentation, field reports |
 
 ## Where things live
-- Repo (PC2): `D:\Mishal\Claude Code\SQUINT` · GitHub `mish6l/squint` (public, MIT)
+- Repo: `<claude-code>/SQUINT` on the dev machine · GitHub `mish6l/squint` (public, MIT)
 - Live: <https://mish6l.github.io/squint/> · Releases: v1.0–v1.2 (superseded, bannered), **v1.3** · Issues track the declared follow-ups (`follow-up`) and the v2.0 spine (`v2.0`)
-- Vault: `H:\…\My Notes\SQUINT\` — Documentation, soft launch plan, v2 backlog
+- Vault: `<vault>/SQUINT/` — Documentation, soft launch plan, v2 backlog
   (unparked 2026-09-04), v2 triage, **field reports** (the reported-gaps ledger),
   `reviews\`, `handovers\`
 - Reviews in repo: `reviews\` (round 1–3, Codex + Fable, unedited)
