@@ -8,12 +8,23 @@ A single self-contained HTML file. Drop in an image or a video, tell it the wall
 size, the pixel pitch, the panel spec and the room light, and it shows you what
 the audience will actually see - computed in linear light on the GPU.
 
-Nothing is uploaded anywhere. No dependencies, no install, works offline.
+Nothing is uploaded anywhere. No dependencies, no install, works offline. The page
+makes no network requests at all. It keeps two settings in your own browser - the
+monitor calibration and the sidebar width - and they never leave it.
 
 
 HOW TO RUN
 ----------
-Double-click squint.html.
+Two channels, and the difference matters.
+
+  Hosted    https://mish6l.github.io/squint/ - always the current build. Use it to
+            try the tool, and to check whether the copy you hold is out of date.
+
+  Download  squint.html from the Releases page, then double-click it. A download is
+            frozen at the version you took, offline forever, and cannot update
+            itself. Take it from Releases rather than from a colleague, because
+            that is where a superseded build carries the note saying what it got
+            wrong.
 
 It requires WebGL2 with floating-point render targets. If they are missing it
 shows a refusal card instead of rendering. That is deliberate - see NO FALLBACK
@@ -225,7 +236,7 @@ Scroll zooms anchored on the cursor, drag pans, double-click recentres.
 SELF-TEST
 ---------
 (There is a second, deeper check that does NOT run at boot: SQUINT.probe() in
-the console renders 82 fixtures that carry LED-scale detail - alternating LEDs
+the console renders 116 fixtures that carry LED-scale detail - alternating LEDs
 under minification, impulses through the reduce, a transparent texel under
 magnification, dark codes through the quantiser - against expectations computed
 independently of the shaders. The boot self-test below cannot see any of those:
@@ -301,11 +312,11 @@ FILES
                      reference blocks, and a 0-40/255 dark ramp for banding
   make-testcard.ps1  regenerates it
   testclip.mp4       4 s moving 4K clip, for checking the video path
-  reviews/           the two independent reviews that shaped this tool
+  reviews/           the external reviews and audits that shaped this tool
   README.txt         this file
 
 
-VERIFICATION STATUS (2026-08-12)
+VERIFICATION STATUS (2026-09-06)
 --------------------------------
 Reviewed twice by an external code reviewer and once by an adversarial model
 auditor, and re-tested after every fix.

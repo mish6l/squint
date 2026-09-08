@@ -20,9 +20,15 @@ light on the GPU.
 
 ## Run it
 
-**Download `squint.html` and double-click it.** No install, no dependencies, no
-build step, no network. Nothing you load ever leaves your machine — it's one
-readable file, so you can verify that yourself.
+**Try it at <https://mish6l.github.io/squint/>** — that page is always the current
+build. **For a job, download `squint.html`** from
+[Releases](https://github.com/mish6l/squint/releases) and double-click it: a
+download is frozen at the version you took it at and cannot update itself, and the
+release notes are where a superseded build says what it got wrong. No install, no
+dependencies, no build step, no network. Nothing you load ever leaves your machine
+— it's one readable file, so you can verify that yourself. The page makes no
+requests; the only things it stores are two browser-local settings, your monitor
+calibration and the sidebar width, which never leave the browser you set them in.
 
 Needs WebGL2 with float render targets. If they're missing it shows a refusal
 card instead of rendering (see *Design commitments*).
