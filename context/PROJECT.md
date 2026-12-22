@@ -136,12 +136,12 @@ gh release create vX.Y --target "$(git rev-parse HEAD)" \
 | `outputs` | `updateReadout`, `composeExport`, `exportTemplate`, `syncPlan` | readout notes, caption strip (+ wrapped warning lines), PNG guide, filenames, build plan |
 | `selftest` | `selftest()`, `probe()`, `window.SQUINT` | boot assertion, the 119-row probe and the console handle |
 | `tools` | `tools/` | `test-cabinets-node.js`, `test-reduce-stages-node.js`, `pw-render-probe.js` and the two cabinet probes |
-| `docs` | `README.txt`, `README.md`, `CHANGELOG.md`, vault `SQUINT/` | manual, limits list, version history, Documentation, field reports |
+| `docs` | `README.txt`, `README.md`, `CHANGELOG.md`, vault `Projects/SQUINT/` | manual, limits list, version history, Documentation, field reports |
 
 ## Where things live
 - Repo: `<claude-code>/SQUINT` on the dev machine · GitHub `mish6l/squint` (public, MIT)
 - Live: <https://mish6l.github.io/squint/> · Releases: v1.0–v1.2 (superseded, bannered), **v1.3** · Issues track the declared follow-ups (`follow-up`) and the v2.0 spine (`v2.0`)
-- Vault: `<vault>/SQUINT/` — Documentation, soft launch plan, v2 backlog
+- Vault: `<vault>/Projects/SQUINT/` — Documentation, soft launch plan, v2 backlog
   (unparked 2026-09-04), v2 triage, **field reports** (the reported-gaps ledger),
   `reviews\`, `handovers\`
 - Reviews in repo: `reviews\` (round 1–3, Codex + Fable, unedited)
