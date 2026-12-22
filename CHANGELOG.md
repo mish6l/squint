@@ -3,6 +3,14 @@
 Each entry says what changed **and what was wrong before it** — the second half
 is the useful one. Release notes on GitHub carry the same text at release time.
 
+## v1.4-dev — In progress
+
+**2× too close.** Earlier builds told the reader of a typical eye-match sheet
+to sit about twice as close as the simulation required. A 25 cm image showing
+2.86 m of a 6 m wall at 5 m called for 44 cm, but the caption said 21 cm.
+The PNG now states how much of the wall is visible and uses that width for
+each panel's viewing distance. Fit keeps the full-wall ratio.
+
 ## v1.3 — 2026-09-06 · Render honesty
 
 **Superseded builds:** v1.0–v1.2 showed one LED per screen pixel whenever the

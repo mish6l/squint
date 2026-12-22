@@ -19,11 +19,11 @@ const src = [
   'const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));',
   'const S={wallW:6,wallH:3,pitchA:2.9,' + sLit + ' arrayOn:false,arrayGap:0,arrayN:1,procOn:false};',
   cabsSrc,
-  ...['cab','cabPitch','fmtPitch','fmtM','cabPxY','cabMMY','cabRowsRes','cabTileTxt','tileMMY','syncFromCabinets','screenRes','gapPx','nativeRes'].map(grab),
-  '({S,CABS,cab,cabPitch,fmtPitch,fmtM,cabPxY,cabMMY,cabRowsRes,cabTileTxt,tileMMY,syncFromCabinets,screenRes,gapPx,nativeRes})',
+  ...['cab','cabPitch','fmtPitch','fmtM','cabPxY','cabMMY','cabRowsRes','cabTileTxt','tileMMY','syncFromCabinets','screenRes','gapPx','nativeRes','viewRatio'].map(grab),
+  '({S,CABS,cab,cabPitch,fmtPitch,fmtM,cabPxY,cabMMY,cabRowsRes,cabTileTxt,tileMMY,syncFromCabinets,screenRes,gapPx,nativeRes,viewRatio})',
 ].join('\n');
 const ctx = { Math, console }; vm.createContext(ctx);
-const { S, CABS, cab, cabPitch, fmtPitch, fmtM, cabPxY, cabMMY, cabRowsRes, cabTileTxt, tileMMY, syncFromCabinets, nativeRes } = vm.runInContext(src, ctx, { filename: 'squint-geom' });
+const { S, CABS, cab, cabPitch, fmtPitch, fmtM, cabPxY, cabMMY, cabRowsRes, cabTileTxt, tileMMY, syncFromCabinets, nativeRes, viewRatio } = vm.runInContext(src, ctx, { filename: 'squint-geom' });
 
 let pass = 0, fail = 0;
 const eq = (label, got, want) => { const ok = Object.is(got, want) || got === want; (ok ? pass++ : fail++); console.log((ok ? 'PASS ' : 'FAIL ') + label + ' => ' + JSON.stringify(got) + (ok ? '' : '   (want ' + JSON.stringify(want) + ')')); };
@@ -103,6 +103,12 @@ console.log('--- Codex #2: caption metre formatter byte-identical for every pres
 console.log('--- all presets: mmY/pxY unchanged from table maths ---');
 CABS.forEach((c, i) => { if (c.custom) return; set({ cabI: i, cabX: 12, cabY: 6 });
   eq(`preset ${i} mmY`, cabMMY(), c.mm * (c.ar || 1) * (c.tall || 1)); eq(`preset ${i} pxY`, cabPxY(), Math.max(1, Math.round(c.px * (c.ar || 1) * (c.tall || 1)))); });
+
+console.log('--- exported viewing distance / displayed wall width ---');
+const crop = viewRatio(5, 1.1828, 1298, 2.604);
+eq(`eye-match crop: ${crop} within 1% of 1.75`, Math.abs(crop - 1.75) <= 0.0175, true);
+eq('6 m wall fills the panel', viewRatio(5, 0.5, 1152, 500 / 192, 6, 2304), 5 / 6);
+eq('Fit excludes the side margins', viewRatio(5, 0.5, 1298, 500 / 192, 6, 2304), 5 / 6);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

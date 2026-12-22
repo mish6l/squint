@@ -529,8 +529,8 @@ function frameNote(geo){ if(!geo) return '';
 const BUILD      = 'v1.4-dev';
 // The probe's row count, asserted rather than described. Rows are skipped on GPUs
 // with a smaller MAX_TEXTURE_SIZE, so "probe passed" without a count is not a
-// result: SwiftShader has reported a green 114 rows where this build defines 117.
-const PROBE_ROWS = 117;   // 116 fixtures, plus the row that asserts this count
+// result: SwiftShader has previously reported green with three rows missing.
+const PROBE_ROWS = 119;   // 116 render checks, two viewing ratios and this count
 const ARCMIN_RAD = 2.908882e-4;          // 1 arcminute in radians
 const MM_PER_M   = 0.2909;               // resolvable mm of detail per metre of distance
 const FWHM       = 2.3548;
@@ -651,11 +651,24 @@ function gapPx(pitch){ return S.arrayOn ? Math.max(0,Math.round(S.arrayGap*1000/
 // How many metres of room the whole installation occupies, gaps included.
 // EVERY angular claim has to be made against this and not against S.wallW:
 // three 6 m screens on 1.5 m gaps span 21 m, so a viewer at 5 m sees 129deg of
-// wall, not the 62deg one screen subtends. The export's viewing contract runs
-// off the same number, which is the one place being wrong reaches a client.
+// wall, not the 62deg one screen subtends. A crop shows only part of this span.
 function spanW(){
   const n=S.arrayOn?Math.max(2,S.arrayN|0):1;
   return S.wallW*n + (n>1?S.arrayGap*(n-1):0);
+}
+// Horizontal intersection of wall and panel in device pixels. Exclude blank
+// margins, including any revealed by panning past the edge of the wall.
+function visibleWallPx(geo,panelPx){
+  const left=Math.max(0,geo.ox), right=Math.min(panelPx,geo.ox+geo.nx*geo.cell);
+  return Math.max(0,right-left);
+}
+// Viewing distance in multiples of the displayed wall width. Each visible
+// LED spans cellPx in the PNG and pitchMm on site. For a complete wall use
+// the declared span exactly, even if its LED count was rounded (e.g. B).
+function viewRatio(distM,cellPx,fileWidthPx,pitchMm,spanM=Infinity,nx=Infinity){
+  if(fileWidthPx >= nx*cellPx-1e-7) return distM/spanM;
+  const shownM=fileWidthPx*pitchMm/(1000*cellPx);
+  return distM/Math.min(spanM,shownM);
 }
 // The canvas the content is mapped across: for an array that spans every screen
 // AND the gaps between them, because a designer lays out one image over the lot.
@@ -1656,7 +1669,7 @@ function updateReadout(){
   let txt = (S.calibrated?'':'⚠ UNCALIBRATED · ')
     + `${S.zoomMode==='eye'?'EYE-MATCH':S.zoomMode.toUpperCase()} · ${(zl*100).toFixed(1)}% of real size · your eye ≈ ${equiv.toFixed(1)} m from this wall`;
   if(geoA){
-    const cov = Math.min(1, $('cvA').width/(geoA.nx*geoA.cell));
+    const cov = visibleWallPx(geoA,$('cvA').width)/(geoA.nx*geoA.cell);
     if(cov<0.995) txt += ` · showing ${(cov*100).toFixed(0)}% of wall width (drag/scroll)`;
     // Your own eye is the tighter limit: you are seeing LESS than the audience.
     if(equiv > S.dist*1.15)
@@ -2077,12 +2090,45 @@ function composeExport(btn){
   const noteTxt=panels.map(([pfx,g])=>frameNote(g).replace(/ · /g,' · '+pfx)).join('').replace(/^ · /,'');
   const b=$('cvB');
   const W=ab?a.width+b.width+8:a.width;
+  // The wipe shares one viewport. A/B has two, each with its own scale;
+  // the divider and the other panel never count towards the visible span.
+  const span=spanW(), arrN=S.arrayOn?Math.max(2,S.arrayN|0):1;
+  const wallTxt = arrN>1
+    ? `${arrN} × ${fmtM(S.wallW)} m screens on ${S.arrayGap.toFixed(2)} m gaps = ${span.toFixed(2)} × ${fmtM(S.wallH)} m overall`
+    : `${fmtM(S.wallW)} × ${fmtM(S.wallH)} m wall`;
+  const contract=(cv,geo,pitch)=>{
+    const px=visibleWallPx(geo,cv.width);
+    if(!px) return {extent:'wall out of frame', rule:''};
+    const ratio=viewRatio(S.dist,geo.cell,px,pitch,span,geo.nx);
+    const shown=S.dist/ratio;
+    const extent=ratio===S.dist/span ? '' : `showing ${shown.toFixed(2)} m of ${fmtM(span)} m`;
+    const rule=`${ratio.toFixed(2)} × the displayed width of the visible wall (25 cm wide → ${(25*ratio).toFixed(0)} cm away). Otherwise indicative only.`;
+    return {extent,rule};
+  };
+  const A=contract(a,geoA,S.pitchA), B=ab?contract(b,geoB,S.pitchB):null;
+  const extent=ab && A.extent!==B.extent
+    ? `A: ${A.extent||'whole width'}   B: ${B.extent||'whole width'}`
+    : A.extent+(ab && A.extent?' per panel':'');
+  const instruction=(target,rule)=>rule ? `View ${target}from ${rule}` : 'No wall width in view.';
+  const rules=ab && A.rule!==B.rule
+    ? [instruction('panel A ',A.rule),instruction('panel B ',B.rule)]
+    : [instruction(ab?'each panel ':'',A.rule)];
+
+  // Allow the extent and viewing instructions to wrap independently. Reserve
+  // their space before sizing the canvas, keeping the wordmark column clear.
   const mc=mk().getContext('2d'); mc.font='15px Consolas, monospace';
-  const noteLines=[]; if(noteTxt){ let line='';
-    for(const word of noteTxt.split(' ')){ const tryL=line?line+' '+word:word;
-      if(mc.measureText(tryL).width>W-140 && line){ noteLines.push(line); line=word; } else line=tryL; }
-    if(line) noteLines.push(line); }
-  const H=a.height+124+(noteLines.length?8+20*noteLines.length:0);
+  const wrap=txt=>{
+    const lines=[]; let line='';
+    for(const word of txt.split(' ')){ const tryL=line?line+' '+word:word;
+      if(mc.measureText(tryL).width>W-140 && line){ lines.push(line); line=word; } else line=tryL; }
+    if(line) lines.push(line);
+    return lines;
+  };
+  const header=wrap([wallTxt,extent,`viewer at ${S.dist.toFixed(1)} m`,S.name].filter(Boolean).join('   ·   '));
+  const ruleLines=rules.flatMap(wrap), noteLines=wrap(noteTxt);
+  const pitchY=a.height+58+20*(header.length-1);
+  const settingsY=pitchY+52+20*(ruleLines.length-1);
+  const H=settingsY+14+(noteLines.length?8+20*noteLines.length:0);
   const out=mk(); out.width=W; out.height=H;
   const c=out.getContext('2d');
   c.fillStyle='#0e1013'; c.fillRect(0,0,W,H);
@@ -2120,31 +2166,13 @@ function composeExport(btn){
   c.font='11px Consolas, monospace'; c.fillStyle='#5f6873';
   c.fillText(BUILD, 20, a.height+52);
   c.font='15px Consolas, monospace'; c.fillStyle='#e8ebef';
-  // State the span the recipient is being asked to judge, not one screen of it.
-  const span=spanW(), arrN=S.arrayOn?Math.max(2,S.arrayN|0):1;
-  const wallTxt = arrN>1
-    ? `${arrN} × ${fmtM(S.wallW)} m screens on ${S.arrayGap.toFixed(2)} m gaps = ${span.toFixed(2)} × ${fmtM(S.wallH)} m overall`
-    : `${fmtM(S.wallW)} × ${fmtM(S.wallH)} m wall`;
-  const l1 = `${wallTxt}   ·   viewer at ${S.dist.toFixed(1)} m   ·   ${S.name}`;
   const l2 = ab
     ? `A: ${fmtPitch(S.pitchA)} mm → ${nx}×${ny}      B: ${fmtPitch(S.pitchB)} mm → ${nativeRes(S.pitchB).nx}×${nativeRes(S.pitchB).ny}      eye resolves ${(MM_PER_M*S.dist).toFixed(2)} mm`
     : `${fmtPitch(S.pitchA)} mm pitch → ${nx} × ${ny} native   ·   eye resolves ${(MM_PER_M*S.dist).toFixed(2)} mm   ·   acuity limit ${(S.pitchA/MM_PER_M).toFixed(1)} m`;
-  c.fillText(l1, 120, a.height+30);
-  c.fillStyle='#8b939e'; c.fillText(l2, 120, a.height+58);
-
-  // The viewing contract. Angular equivalence holds only when displayed width
-  // and viewing distance keep the same ratio as wall width to viewer distance
-  // -- measured against the WHOLE span, or an array's contract is wrong by the
-  // ratio of the array to one screen (3.5x for three 6 m screens on 1.5 m gaps),
-  // in the one artifact that leaves this machine and gets quoted.
-  const ratio = S.dist/span;
-  // In A/B the PNG holds two wall views side by side, so the contract is about
-  // each panel's displayed width, not the width of the file.
-  const what = ab ? 'EACH panel is' : 'it is';
+  header.forEach((line,i)=>c.fillText(line,120,a.height+30+20*i));
+  c.fillStyle='#8b939e'; c.fillText(l2, 120, pitchY);
   c.fillStyle='#ff9f1c';
-  c.fillText(`Angularly true only when ${what} viewed from ${ratio.toFixed(2)} × its displayed width`+
-             `  (e.g. 25 cm wide → view from ${(25*ratio).toFixed(0)} cm). Otherwise indicative only.`,
-             120, a.height+86);
+  ruleLines.forEach((line,i)=>c.fillText(line,120,pitchY+28+20*i));
   const cr=contrastRatio();
   c.fillStyle='#5f6873';
   c.fillText(`${wipe?'WIPE — left of the seam is the unsimulated source · ':''}`+
@@ -2154,10 +2182,10 @@ function composeExport(btn){
                   ` / ${S.lux} lux / ${(S.reflect*100).toFixed(0)}% face`
                 : `manual wash ${(S.ambient*100)|0}%`}`+
              ` · contrast ≈ ${cr===Infinity?'∞':Math.round(cr)}:1 · ${S.offAxis}° off-axis`+
-             ` · linear-light GPU render · audience acuity baked in`, 120, a.height+110);
+             ` · linear-light GPU render · audience acuity baked in`, 120, settingsY);
   if(noteLines.length){
     c.fillStyle='#ff9f1c'; c.font='15px Consolas, monospace';
-    noteLines.forEach((l,i)=>c.fillText('⚠ '+l, 120, a.height+134+20*i));
+    noteLines.forEach((l,i)=>c.fillText('⚠ '+l, 120, settingsY+24+20*i));
   }
 
   const restore=()=>{ btn.textContent='Save comparison PNG'; btn.disabled=false; };
@@ -2179,7 +2207,7 @@ window.SQUINT = { BUILD, PROBE_ROWS,
                   S, nativeRes, contentRect, cellPx, draw, ppmmDev, viewUnder,
                   geo:()=>geoA, geoB:()=>geoB, ARCMIN_RAD, MM_PER_M,
                   GLE, selftest, ambientFraction, contrastRatio, offAxisGain,
-                  effectiveNits, blackFraction, spanW,
+                  effectiveNits, blackFraction, spanW, viewRatio,
                   CABS, cab, cabPitch, cabPxY, cabMMY, cabRowsRes, cabTileTxt, cabRefresh,
                   syncFromCabinets, screenRes,
                   effectiveRes, gapPx, syncPlan, exportTemplate,
@@ -2544,6 +2572,10 @@ function probe(opts){
       const g=renderView(cv,1,false,{w:50,h:1}); const p=cv.getContext('2d').getImageData(2,0,46,1).data; let s=0,n=0; for(let i=0;i<p.length;i+=4){ s+=p[i]; n++; }
       add(`coarse path (${(1/g.cell).toFixed(0)} LEDs/px): two-stage average engaged and noted`, (g.coarse && /two stages/.test(frameNote(g)))?1:0, 1, 0, {cell:+g.cell.toFixed(4)});
       add('coarse path: period-2 stripes still average to ~188', s/n, 255*toS(0.5), 3); S.panX=0; }
+    // 7. A 1298 px eye-match crop shows about 2.86 m. At full width
+    //    2304 LEDs on 500 mm / 192 px cabinets span exactly 6 m.
+    add('viewing ratio: eye-match crop', viewRatio(5,1.1828,1298,2.604), 1.75, 0.0175);
+    add('viewing ratio: whole wall', viewRatio(5,0.5,1152,500/192,6,2304), 5/6, 0);
   }catch(e){ res.checks.push({name:'probe threw',value:e.message,pass:false}); }
   // A probe that quietly ran fewer rows than this build defines has not passed;
   // it has been truncated by the GPU. Assert the count as a row of its own.

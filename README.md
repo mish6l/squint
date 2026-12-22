@@ -74,12 +74,13 @@ textbook; trust the second.
 
 ## The export carries a viewing contract
 
-A pitch simulation is only true at one ratio of displayed size to viewing
-distance. A 12 m wall shown as a 25 cm image on a laptop is optically the same as
-standing 50 m back, where every pitch looks flawless. So the exported PNG states
-the rule on its caption strip — *angularly true only when viewed from N × its
-displayed width* — and bakes the audience's acuity in absolutely, because the
-recipient's screen size and distance are unknown.
+The PNG gives a viewing distance of **N × the displayed width of the visible
+wall**. N is the audience distance divided by the width of wall **shown in
+the panel**. Measure each A/B panel separately and exclude blank side margins.
+For a 6 m wall viewed from 5 m, a crop showing 2.86 m gives 1.75×. Display
+that crop 25 cm wide and sit 44 cm away. Fit shows the full width and gives
+0.83×. The export also bakes in the audience's acuity because the recipient's
+screen size and distance are unknown.
 
 ## Design commitments
 
@@ -101,13 +102,13 @@ which is exactly the kind of confidently-wrong answer the rewrite exists to
 remove. The bundled test card carries that patch with 188 and 128 reference
 blocks beside it, so you can check the claim by eye in five seconds.
 
-There is a second, deeper check that does not run at boot: `SQUINT.probe()`
-renders 116 fixtures that carry LED-scale detail — alternating LEDs under
-minification, impulses through the reduce, a transparent texel under
-magnification, dark codes through the quantiser — against expectations computed
-independently of the shaders. It exists because the boot self-test could never
-have caught the zoomed-out aliasing that v1.0–v1.2 shipped with: its
-checkerboard is averaged into uniform LEDs before the composite runs. Two Node
+Run `SQUINT.probe()` in the console for 119 checks, including two viewing
+ratios and a row-count check. The probe compares rendered LED-scale detail
+against expectations computed independently of the shaders. It tests
+alternating LEDs under minification, impulses through the reduce, a transparent
+texel under magnification and dark codes through the quantiser. The boot
+self-test could never have caught the zoomed-out aliasing in v1.0–v1.2 because
+its checkerboard is averaged into uniform LEDs before the composite runs. Two Node
 harnesses in [`tools/`](tools/) check the geometry and the reduce's stage rule
 against double-precision oracles.
 

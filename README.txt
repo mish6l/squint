@@ -203,16 +203,20 @@ GENERAL SPEC WORK
 
 THE EXPORT CARRIES A VIEWING CONTRACT
 -------------------------------------
-A pitch simulation is only true at one ratio of displayed size to viewing
-distance. A 12 m wall shown as a 25 cm image on a laptop is optically the same
-as standing 50 m back, and every pitch looks flawless at 50 m.
+To see detail at the same angular size as the audience, measure the displayed
+width of the visible wall and sit N times that distance away. The PNG gives N
+on its caption strip.
 
-So the PNG states the rule on its caption strip:
+    N = audience distance / width of wall shown in the panel
 
-    "Angularly true only when viewed from N x its displayed width."
+For a 6 m wall viewed from 5 m, an eye-match crop might show only 2.86 m
+across. The ratio 5 / 2.86 rounds to 1.75. If the crop is 25 cm wide on your
+screen, sit 44 cm away. Fit shows the full 6 m, so the same calculation gives
+0.83, or 21 cm away for a wall displayed 25 cm wide.
 
-where N = viewer distance / wall width. A 6 m wall viewed from 5 m gives 0.83,
-so a 25 cm-wide slide must be viewed from 21 cm to be honest.
+Measure each A/B panel separately. Leave out blank side margins and the space
+for the scale figure. For an array, include the gaps between screens in the
+span shown.
 
 The export also bakes the audience's acuity in ABSOLUTELY rather than relying on
 the unknown recipient's eye and monitor to supply the difference. Without both,
@@ -235,12 +239,13 @@ Scroll zooms anchored on the cursor, drag pans, double-click recentres.
 
 SELF-TEST
 ---------
-(There is a second, deeper check that does NOT run at boot: SQUINT.probe() in
-the console renders 116 fixtures that carry LED-scale detail - alternating LEDs
-under minification, impulses through the reduce, a transparent texel under
-magnification, dark codes through the quantiser - against expectations computed
-independently of the shaders. The boot self-test below cannot see any of those:
-its checkerboard is averaged into uniform LEDs before the composite runs.)
+(Run SQUINT.probe() in the console for 119 checks, including two viewing
+ratios and a row-count check. The probe compares rendered LED-scale detail
+against expectations computed independently of the shaders. It tests
+alternating LEDs under minification, impulses through the reduce, a transparent
+texel under magnification and dark codes through the quantiser. The boot
+self-test below cannot see those details because its checkerboard is averaged
+into uniform LEDs before the composite runs.)
 
 Runs at boot and asserts two things through the real pipeline:
   - a 50/50 black/white field, fused, lands on sRGB 188 (gamma-space would be
@@ -291,7 +296,7 @@ honest to leave it out, not because it was inconvenient.
   LED; the same note covers it.
 - Measured on the RTX 4090, 2026-09-06, against an independent footprint
   integral: worst per-pixel error of the minified render is 1.1 sRGB codes at
-  1.1 LEDs per pixel, 0.6 at 1.5, 0.5 at 2 / 4 / 8 (probe(), 116 rows).
+  1.1 LEDs per pixel, 0.6 at 1.5, 0.5 at 2 / 4 / 8 (probe()).
 
 
 KEYS
@@ -356,7 +361,7 @@ SCRIPTING HANDLE
 ----------------
 window.SQUINT exposes { S, nativeRes, contentRect, cellPx, draw, ppmmDev,
 viewUnder, geo, geoB, GLE, selftest, probe, renderView, ambientFraction,
-contrastRatio, offAxisGain, effectiveNits, blackFraction, spanW, ARCMIN_RAD,
+contrastRatio, offAxisGain, effectiveNits, blackFraction, spanW, viewRatio, ARCMIN_RAD,
 MM_PER_M, CABS, cab, cabPitch, cabPxY, cabMMY, cabRowsRes, cabTileTxt,
 cabRefresh, syncFromCabinets, screenRes, effectiveRes, gapPx, syncPlan,
 exportTemplate, setNativeCap, decimNote, frameNote, reduceStages } from the
@@ -365,6 +370,6 @@ poolBytes, uploadSource, MAXTEX }. The cabinet helpers are how a change to the
 wall model gets verified: set S, call syncFromCabinets(); draw(); cabRefresh(),
 then read nativeRes(S.pitchA), cabPxY() and cabRowsRes() - numbers only the
 correct code can produce. probe() is how a change to the RENDER gets verified
-(116 fixtures, ~1 s). selftest() alone cannot see either. geo() returns the
+(119 rows, ~1 s). selftest() alone cannot see either. geo() returns the
 last frame's geometry, including decim / dispReduce / coarse / failed - the
 flags behind every note the readout and the export caption print.

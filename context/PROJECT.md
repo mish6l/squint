@@ -35,7 +35,7 @@ git rev-parse HEAD:squint.html HEAD:index.html     # same blob id after commit
 sha256sum squint.html index.html                    # same hash in the working tree
 
 # 2. Node harnesses over the EXTRACTED shipped source (no GPU):
-node tools/test-cabinets-node.js squint.html        # cabinet geometry, 91 rows
+node tools/test-cabinets-node.js squint.html        # cabinet geometry and viewing ratios, 94 rows
 node tools/test-reduce-stages-node.js squint.html   # boxTo stage rule vs a double-precision oracle, incl. red-proofs of the old rule
 
 # 3. Open squint.html in Chrome (file:// is fine), then in the console:
@@ -43,11 +43,12 @@ SQUINT.selftest()
 #    must return linear fusion 188 ± 6 and fill drift ≈ 0.1%, with NO red banner.
 #    Check the console for shader compile/link errors — 7/7 programs must build.
 SQUINT.probe()
-#    must return pass:true over all PROBE_ROWS rows - 117 at this build (116
-#    fixtures plus the row asserting the count); the constant in squint.html is
-#    the authority, not this line (chained reduce, alpha, quantisation
-#    order, minification at 1.1/1.5/2/4/8 LEDs per pixel with independent
-#    expectations). Takes ~1 s. Its .maxDelta is the per-case worst pixel error.
+#    must return pass:true over all PROBE_ROWS rows - 119 at this build (116
+#    render checks, two viewing ratios and the row asserting the count).
+#    The constant in squint.html is authoritative. Render checks cover chained
+#    reduce, alpha, quantisation order and minification at 1.1/1.5/2/4/8 LEDs
+#    per pixel with independent expectations. Takes ~1 s. Its .maxDelta is
+#    the per-case worst pixel error.
 # 4. Or all of it from a real Chrome via Playwright, plus the exported-PNG row:
 #    playwright-cli open http://127.0.0.1:8731/squint.html --browser=chrome
 #    playwright-cli run-code --filename=tools/pw-render-probe.js
@@ -133,7 +134,7 @@ gh release create vX.Y --target "$(git rev-parse HEAD)" \
 | `model` | `screenRes` … `contrastRatio` | photometry, acuity, contrast, distances |
 | `pipeline` | the `GLE` IIFE: `FS_REDUCE` … `boxTo` / `reduceTo`; then `renderView` | 7 programs, texture pool, exact reduce (aligned stages, fragment-aligned + lit-weighted mode), quantise, composite, blur |
 | `outputs` | `updateReadout`, `composeExport`, `exportTemplate`, `syncPlan` | readout notes, caption strip (+ wrapped warning lines), PNG guide, filenames, build plan |
-| `selftest` | `selftest()`, `probe()`, `window.SQUINT` | boot assertion; the 116-row render probe; console handle |
+| `selftest` | `selftest()`, `probe()`, `window.SQUINT` | boot assertion, the 119-row probe and the console handle |
 | `tools` | `tools/` | `test-cabinets-node.js`, `test-reduce-stages-node.js`, `pw-render-probe.js` and the two cabinet probes |
 | `docs` | `README.txt`, `README.md`, `CHANGELOG.md`, vault `SQUINT/` | manual, limits list, version history, Documentation, field reports |
 
